@@ -1,156 +1,133 @@
-# 📚 Bookstore API
+# 📚 Книжный магазин: сайт + REST API
 
-RESTful API для книжного магазина на **Django REST Framework** (вариант №8).
-Готово к интеграции с фронтендом (React / Vue.js) и мобильными приложениями: JSON, JWT, CORS, пагинация, OpenAPI-схема.
+Учебный проект на **Django** и **Django REST Framework**. Основная услуга — **оформление заказа** на книги.
+Состоит из двух частей:
 
-## Возможности
+- **Веб-сайт** (HTML): каталог с поиском, регистрация, вход, оформление и отмена заказов, админ-панель.
+- **REST API** (JSON) с JWT-авторизацией и Swagger-документацией — для React/Vue и мобильных приложений.
 
-| Требование | Реализация |
-|---|---|
-| CRUD | `ModelViewSet` для авторов, жанров, книг и заказов (GET / POST / PUT / PATCH / DELETE) |
-| ≥ 3 связанных таблиц | `Author` → `Book` ↔ `Genre` (M2M), `User` → `Order` → `OrderItem` → `Book` |
-| JWT-аутентификация (обязательная) | `djangorestframework-simplejwt`, по умолчанию `IsAuthenticated` для всех эндпоинтов |
-| Пагинация всех списков | `PageNumberPagination`: `?page=2&page_size=20` (по умолчанию 10, максимум 100) |
-| Swagger | `drf-spectacular`, `/api/docs/` |
-| Кнопка **Authorize** в Swagger | схема безопасности `jwtAuth` (Bearer), токен сохраняется между перезагрузками |
+## Быстрый запуск (Docker)
 
-Дополнительно: поиск, фильтрация и сортировка, контроль остатков на складе при заказе, роли (покупатель / администратор), CORS, тесты, команда загрузки демо-данных.
-
-## Схема БД
-
-```
-Author 1 ──< Book >──< Genre
-               │
-               ^
-User 1 ──< Order 1 ──< OrderItem
-```
-
-- **Author** — автор (имя, фамилия, дата рождения, биография)
-- **Genre** — жанр
-- **Book** — книга (автор FK, жанры M2M, ISBN, цена, остаток, год издания)
-- **Order** — заказ пользователя (статус, адрес доставки)
-- **OrderItem** — позиция заказа (книга, количество, цена на момент покупки)
-
-## Быстрый старт
+Нужен установленный Docker Desktop.
 
 ```bash
-git clone https://github.com/<your-username>/bookstore-api.git
+git clone https://github.com/zhenyakaternoga/bookstore-api.git
 cd bookstore-api
-python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-python manage.py migrate
-python manage.py seed_data        # демо-данные + пользователи admin и user
-python manage.py runserver
+docker compose up --build
 ```
 
-Откройте **http://127.0.0.1:8000/api/docs/**
+Дождитесь строки `Listening at: http://0.0.0.0:8000` и откройте:
 
-Демо-пользователи (создаются командой `seed_data`):
+| Адрес | Что это |
+|---|---|
+| http://localhost:8000/ | сайт (каталог) |
+| http://localhost:8000/admin/ | админ-панель |
+| http://localhost:8000/api/docs/ | Swagger (кнопка **Authorize**) |
+
+Демо-пользователи создаются автоматически:
 
 | Логин | Пароль | Роль |
 |---|---|---|
-| `admin` | `admin12345` | администратор (полный CRUD каталога, все заказы) |
-| `user` | `user12345` | покупатель (чтение каталога, свои заказы) |
+| `admin` | `admin12345` | администратор |
+| `user` | `user12345` | зарегистрированный пользователь |
 
-## Авторизация в Swagger
+Остановка: `Ctrl+C`, затем `docker compose down`. Чтобы **полностью стереть данные** (БД и обложки): `docker compose down -v`.
 
-1. Раскройте `POST /api/auth/token/` → **Try it out** → введите `{"username": "admin", "password": "admin12345"}` → **Execute**.
-2. Скопируйте значение поля `access` из ответа.
-3. Нажмите кнопку **Authorize** 🔒 вверху страницы, вставьте токен (без слова `Bearer`) → **Authorize**.
-4. Теперь все запросы из Swagger отправляются с заголовком `Authorization: Bearer <token>`.
+Необязательно: `cp .env.example .env` и поменяйте пароли и секретный ключ.
 
-## Эндпоинты
-
-### Аутентификация
-| Метод | URL | Описание |
-|---|---|---|
-| POST | `/api/auth/register/` | Регистрация (без токена) |
-| POST | `/api/auth/token/` | Получить пару `access` / `refresh` |
-| POST | `/api/auth/token/refresh/` | Обновить `access` |
-| POST | `/api/auth/token/verify/` | Проверить токен |
-| GET / PATCH | `/api/auth/me/` | Профиль текущего пользователя |
-
-### Каталог (чтение — любой авторизованный, запись — администратор)
-| Метод | URL |
-|---|---|
-| GET, POST | `/api/authors/` · `/api/genres/` · `/api/books/` |
-| GET, PUT, PATCH, DELETE | `/api/authors/{id}/` · `/api/genres/{id}/` · `/api/books/{id}/` |
-
-Параметры для `/api/books/`:
-- фильтры: `?author=1&genres=2&published_year=1869`
-- поиск: `?search=толстой`
-- сортировка: `?ordering=-price`
-- пагинация: `?page=2&page_size=5`
-
-### Заказы (покупатель видит только свои, администратор — все)
-| Метод | URL | Описание |
-|---|---|---|
-| GET, POST | `/api/orders/` | Список / оформить заказ |
-| GET, PUT, PATCH, DELETE | `/api/orders/{id}/` | Изменять можно только заказ в статусе `new` |
-| POST | `/api/orders/{id}/cancel/` | Отменить заказ (книги возвращаются на склад) |
-| PATCH | `/api/orders/{id}/status/` | Сменить статус (только администратор) |
-
-## Примеры запросов
+## Запуск без Docker
 
 ```bash
-# Получить токен
-curl -X POST http://127.0.0.1:8000/api/auth/token/ \
-  -H "Content-Type: application/json" \
-  -d '{"username": "user", "password": "user12345"}'
-
-# Список книг (с пагинацией)
-curl http://127.0.0.1:8000/api/books/?page=1 \
-  -H "Authorization: Bearer <access>"
-
-# Оформить заказ
-curl -X POST http://127.0.0.1:8000/api/orders/ \
-  -H "Authorization: Bearer <access>" \
-  -H "Content-Type: application/json" \
-  -d '{"address": "г. Екатеринбург, ул. Ленина, 1", "items": [{"book_id": 1, "quantity": 2}]}'
+python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_data
+python manage.py runserver
+python manage.py test                               # тесты
 ```
 
-Формат спискового ответа:
+Если переменная `POSTGRES_DB` не задана, проект использует SQLite (удобно для тестов). Чтобы работать с локальным PostgreSQL, задайте `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`.
 
-```json
-{
-  "count": 6,
-  "next": "http://127.0.0.1:8000/api/books/?page=2",
-  "previous": null,
-  "results": [ { "id": 1, "title": "1984", "author": { "...": "..." }, "genres": [ ] } ]
-}
-```
+> Если вы запускали прошлую версию проекта: удалите старый `db.sqlite3` — структура таблиц изменилась.
 
-## Интеграция с фронтендом
+## Как выполнены требования
 
-```js
-// axios: подставляем JWT в каждый запрос
-const api = axios.create({ baseURL: "http://127.0.0.1:8000/api/" });
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("access");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-```
-
-CORS по умолчанию разрешён для `http://localhost:3000` (React) и `http://localhost:5173` (Vite / Vue); в режиме `DEBUG` — для всех источников. Список задаётся переменной окружения `CORS_ALLOWED_ORIGINS`.
-
-## Тесты
-
-```bash
-python manage.py test
-```
-
-## Переменные окружения
-
-| Переменная | По умолчанию |
+| Требование | Где и как |
 |---|---|
-| `DJANGO_SECRET_KEY` | dev-ключ (обязательно замените в продакшене) |
-| `DJANGO_DEBUG` | `True` |
-| `DJANGO_ALLOWED_HOSTS` | `*` |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` |
+| **PostgreSQL** | `docker-compose.yml` (сервис `db`), подключение в `config/settings.py` |
+| **≥ 3 связанных таблиц** | `store/models.py`: `Author` → `Book` ↔ `Genre`, `User` → `Order` → `OrderItem` → `Book` |
+| **Абстрактная модель с `created_at` / `updated_at`** | `TimeStampedModel` в `store/models.py`, от неё наследуются все 5 моделей |
+| **Регистрация и авторизация** | `store/forms.py`, `store/web_views.py` (сайт); `/api/auth/...` (JWT) |
+| **Гость / пользователь / администратор** | см. таблицу ролей ниже |
+| **Основная услуга — оформление заказа** | `store/web_views.py` → `book_detail`, `my_orders`, `cancel_order`; логика заказа и склада в `store/serializers.py` |
+| **Доп. функционал: собственный RESTful API** | `store/views.py`, Swagger на `/api/docs/`, JWT, пагинация. Дополнительно — поиск в каталоге |
+| **XLSX-отчёт в админ-панели** | `store/reports.py`, страница `/admin/report/` (ссылка на главной админки) |
+| **Адаптивность (3 типа устройств)** | Bootstrap 5, сетка 1 / 2 / 4 колонки, `viewport` в `store/templates/store/base.html` |
+| **Docker** | `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh` |
+| **media и стили** | обложки в `MEDIA_ROOT` (`/media/`), CSS в `static/store/css/style.css` |
+| **Пароли зашифрованы** | Django хранит PBKDF2-SHA256-хеш с солью, открытого пароля в БД нет |
+| **SQL-инъекции** | везде ORM (параметризованные запросы), числовые параметры проверяются |
+| **XSS** | автоэкранирование шаблонов Django, фильтр safe для пользовательских данных не используется, HttpOnly-cookie |
+| **Комментарии в коде** | docstring и комментарии во всех модулях |
+| **≥ 3 коммитов** | `git log --oneline` |
+
+### Роли
+
+| Возможность | Гость | Пользователь | Администратор |
+|---|:-:|:-:|:-:|
+| Смотреть каталог и страницы книг, искать | ✅ | ✅ | ✅ |
+| Регистрация и вход | ✅ | — | — |
+| Оформлять и отменять свои заказы, смотреть «Мои заказы» | ❌ | ✅ | ✅ |
+| Админ-панель `/admin/` (книги, авторы, заказы, пользователи) | ❌ | ❌ | ✅ |
+| XLSX-отчёт | ❌ | ❌ | ✅ |
+
+Администратор — пользователь с флагом `is_staff`. Назначить его можно в админ-панели (галочка «Статус персонала») или командой `python manage.py createsuperuser`.
+
+## XLSX-отчёт
+
+1. Войдите в `/admin/` как `admin`.
+2. На главной странице админ-панели нажмите **«Выгрузка данных в XLSX»**.
+3. Отметьте таблицы (Авторы, Жанры, Книги, Заказы, Позиции заказа, Пользователи) и поля каждой таблицы.
+4. Нажмите **«Скачать XLSX»** — каждая таблица будет на отдельном листе.
+
+Выгружаются только поля из белого списка; хеши паролей выгрузить нельзя.
+
+## REST API
+
+Документация и проба запросов: **/api/docs/**. Сначала получите токен `POST /api/auth/token/`, затем нажмите **Authorize** и вставьте `access`.
+
+| Метод | URL | Описание |
+|---|---|---|
+| POST | `/api/auth/register/` | регистрация |
+| POST | `/api/auth/token/` · `/refresh/` · `/verify/` | JWT |
+| GET / PATCH | `/api/auth/me/` | профиль |
+| CRUD | `/api/authors/` · `/api/genres/` · `/api/books/` | каталог (запись — только администратор) |
+| CRUD | `/api/orders/` | заказы (пользователь видит свои, админ — все) |
+| POST | `/api/orders/{id}/cancel/` | отмена заказа |
+| PATCH | `/api/orders/{id}/status/` | смена статуса (админ) |
+
+Все списки с пагинацией: `?page=2&page_size=20` (по умолчанию 10, максимум 100). Для `/api/books/` доступны фильтры, поиск и сортировка: `?author=1&genres=2&search=толстой&ordering=-price`.
+
+## Структура проекта
+
+```
+config/                настройки, главный urls.py
+store/
+  models.py            модели и абстрактная TimeStampedModel
+  web_views.py         страницы сайта (каталог, заказ, регистрация)
+  web_urls.py          адреса сайта
+  forms.py             формы
+  views.py, urls.py    REST API
+  serializers.py       сериализаторы и логика заказа
+  permissions.py       права доступа API
+  reports.py           выгрузка в XLSX
+  admin.py             настройка админ-панели
+  templates/           HTML-шаблоны сайта и админ-страниц
+  management/commands/seed_data.py   демо-данные
+static/                CSS и картинки сайта
+Dockerfile, docker-compose.yml, docker-entrypoint.sh
+```
 
 ## Технологии
 
-Python 3.10+, Django 5, Django REST Framework, SimpleJWT, drf-spectacular (Swagger UI / ReDoc), django-filter, django-cors-headers, SQLite.
+Python 3.12, Django 5, DRF, SimpleJWT, drf-spectacular, django-filter, PostgreSQL 16, openpyxl, Pillow, Bootstrap 5, gunicorn, WhiteNoise, Docker.
