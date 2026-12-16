@@ -19,6 +19,8 @@ class Migration(migrations.Migration):
             name="Author",
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Создано")),
+                ("updated_at", models.DateTimeField(auto_now=True, verbose_name="Обновлено")),
                 ("first_name", models.CharField(max_length=100, verbose_name="Имя")),
                 ("last_name", models.CharField(max_length=100, verbose_name="Фамилия")),
                 ("birth_date", models.DateField(blank=True, null=True, verbose_name="Дата рождения")),
@@ -34,6 +36,8 @@ class Migration(migrations.Migration):
             name="Genre",
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Создано")),
+                ("updated_at", models.DateTimeField(auto_now=True, verbose_name="Обновлено")),
                 ("name", models.CharField(max_length=100, unique=True, verbose_name="Название")),
                 ("description", models.TextField(blank=True, verbose_name="Описание")),
             ],
@@ -47,13 +51,15 @@ class Migration(migrations.Migration):
             name="Book",
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Создано")),
+                ("updated_at", models.DateTimeField(auto_now=True, verbose_name="Обновлено")),
                 ("title", models.CharField(max_length=255, verbose_name="Название")),
                 ("isbn", models.CharField(max_length=13, unique=True, verbose_name="ISBN")),
                 ("description", models.TextField(blank=True, verbose_name="Описание")),
                 ("price", models.DecimalField(decimal_places=2, max_digits=10, validators=[django.core.validators.MinValueValidator(decimal.Decimal("0.00"))], verbose_name="Цена")),
                 ("stock", models.PositiveIntegerField(default=0, verbose_name="Остаток на складе")),
                 ("published_year", models.PositiveSmallIntegerField(blank=True, null=True, verbose_name="Год издания")),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("cover", models.ImageField(blank=True, upload_to="covers/", verbose_name="Обложка")),
                 ("author", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="books", to="store.author", verbose_name="Автор")),
                 ("genres", models.ManyToManyField(blank=True, related_name="books", to="store.genre", verbose_name="Жанры")),
             ],
@@ -67,10 +73,10 @@ class Migration(migrations.Migration):
             name="Order",
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Создано")),
+                ("updated_at", models.DateTimeField(auto_now=True, verbose_name="Обновлено")),
                 ("status", models.CharField(choices=[("new", "Новый"), ("paid", "Оплачен"), ("shipped", "Отправлен"), ("completed", "Выполнен"), ("cancelled", "Отменён")], default="new", max_length=20, verbose_name="Статус")),
                 ("address", models.CharField(max_length=255, verbose_name="Адрес доставки")),
-                ("created_at", models.DateTimeField(auto_now_add=True)),
-                ("updated_at", models.DateTimeField(auto_now=True)),
                 ("user", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="orders", to=settings.AUTH_USER_MODEL, verbose_name="Покупатель")),
             ],
             options={
@@ -83,6 +89,8 @@ class Migration(migrations.Migration):
             name="OrderItem",
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Создано")),
+                ("updated_at", models.DateTimeField(auto_now=True, verbose_name="Обновлено")),
                 ("quantity", models.PositiveIntegerField(default=1, validators=[django.core.validators.MinValueValidator(1)])),
                 ("price", models.DecimalField(decimal_places=2, max_digits=10, verbose_name="Цена на момент покупки")),
                 ("book", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="order_items", to="store.book")),

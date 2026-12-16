@@ -54,13 +54,17 @@ class BookSerializer(serializers.ModelSerializer):
         queryset=Genre.objects.all(), source="genres", many=True, write_only=True, required=False
     )
 
+    # Обложка в API только для чтения (загружается через админ-панель)
+    cover = serializers.ImageField(read_only=True)
+
     class Meta:
         model = Book
         fields = (
             "id", "title", "author", "author_id", "genres", "genre_ids", "isbn",
-            "description", "price", "stock", "published_year", "created_at",
+            "description", "price", "stock", "published_year", "cover",
+            "created_at", "updated_at",
         )
-        read_only_fields = ("id", "created_at")
+        read_only_fields = ("id", "created_at", "updated_at")
 
 
 # ---------- Заказы ----------

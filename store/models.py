@@ -5,7 +5,23 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 
-class Author(models.Model):
+class TimeStampedModel(models.Model):
+    """Абстрактная базовая модель с общими полями дат.
+
+    Таблица для неё в БД не создаётся (abstract = True): поля created_at и
+    updated_at просто «подмешиваются» во все модели-наследники.
+    """
+
+    # Заполняется один раз при создании записи
+    created_at = models.DateTimeField("Создано", auto_now_add=True)
+    # Обновляется автоматически при каждом сохранении записи
+    updated_at = models.DateTimeField("Обновлено", auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class Author(TimeStampedModel):
     first_name = models.CharField("Имя", max_length=100)
     last_name = models.CharField("Фамилия", max_length=100)
     birth_date = models.DateField("Дата рождения", null=True, blank=True)
@@ -20,7 +36,7 @@ class Author(models.Model):
         return f"{self.first_name} {self.last_name}"
 
 
-class Genre(models.Model):
+class Genre(TimeStampedModel):
     name = models.CharField("Название", max_length=100, unique=True)
     description = models.TextField("Описание", blank=True)
 
@@ -33,11 +49,13 @@ class Genre(models.Model):
         return self.name
 
 
-class Book(models.Model):
+class Book(TimeStampedModel):
     title = models.CharField("Название", max_length=255)
+    # Один автор -> много книг
     author = models.ForeignKey(
         Author, on_delete=models.PROTECT, related_name="books", verbose_name="Автор"
     )
+    # Много жанров <-> много книг
     genres = models.ManyToManyField(Genre, related_name="books", blank=True, verbose_name="Жанры")
     isbn = models.CharField("ISBN", max_length=13, unique=True)
     description = models.TextField("Описание", blank=True)
@@ -46,7 +64,8 @@ class Book(models.Model):
     )
     stock = models.PositiveIntegerField("Остаток на складе", default=0)
     published_year = models.PositiveSmallIntegerField("Год издания", null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    # Обложка хранится в папке MEDIA_ROOT/covers/
+    cover = models.ImageField("Обложка", upload_to="covers/", blank=True)
 
     class Meta:
         verbose_name = "Книга"
@@ -57,7 +76,7 @@ class Book(models.Model):
         return self.title
 
 
-class Order(models.Model):
+class Order(TimeStampedModel):
     class Status(models.TextChoices):
         NEW = "new", "Новый"
         PAID = "paid", "Оплачен"
@@ -71,8 +90,6 @@ class Order(models.Model):
     )
     status = models.CharField("Статус", max_length=20, choices=Status.choices, default=Status.NEW)
     address = models.CharField("Адрес доставки", max_length=255)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = "Заказ"
@@ -87,7 +104,7 @@ class Order(models.Model):
         return sum((item.price * item.quantity for item in self.items.all()), Decimal("0.00"))
 
 
-class OrderItem(models.Model):
+class OrderItem(TimeStampedModel):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     book = models.ForeignKey(Book, on_delete=models.PROTECT, related_name="order_items")
     quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
