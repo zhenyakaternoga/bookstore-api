@@ -1,13 +1,33 @@
 from decimal import Decimal
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
+from PIL import Image, ImageDraw
 
 from store.models import Author, Book, Genre
 
+# Цвета для автоматически создаваемых обложек
+COVER_COLORS = [(52, 73, 94), (142, 68, 173), (192, 57, 43), (39, 174, 96), (41, 128, 185), (211, 84, 0)]
+
+
+def make_cover(index):
+    """Рисует простую цветную обложку (PNG), чтобы в демо-данных были картинки."""
+    img = Image.new("RGB", (400, 600), COVER_COLORS[index % len(COVER_COLORS)])
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((30, 30, 370, 570), outline=(255, 255, 255), width=4)
+    draw.rectangle((60, 240, 340, 360), fill=(255, 255, 255))
+    buffer = BytesIO()
+    img.save(buffer, "PNG")
+    return ContentFile(buffer.getvalue())
+
 
 class Command(BaseCommand):
-    help = "Заполняет БД демонстрационными данными и создаёт пользователей admin/admin12345 и user/user12345"
+    help = (
+        "Заполняет БД демонстрационными данными и создаёт пользователей "
+        "admin/admin12345 и user/user12345. Команду можно запускать повторно."
+    )
 
     def handle(self, *args, **options):
         User = get_user_model()
@@ -40,11 +60,14 @@ class Command(BaseCommand):
         for first, last, books in data:
             author, _ = Author.objects.get_or_create(first_name=first, last_name=last)
             for title, isbn, price, stock, year, genre_names in books:
-                book, _ = Book.objects.get_or_create(
+                book, created = Book.objects.get_or_create(
                     isbn=isbn,
                     defaults=dict(title=title, author=author, price=Decimal(price),
                                   stock=stock, published_year=year),
                 )
-                book.genres.set([genres[g] for g in genre_names])
+                if created:
+                    book.genres.set([genres[g] for g in genre_names])
+                if not book.cover:
+                    book.cover.save(f"book_{book.pk}.png", make_cover(book.pk), save=True)
 
         self.stdout.write(self.style.SUCCESS("Демо-данные загружены."))

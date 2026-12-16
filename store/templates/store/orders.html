@@ -1,0 +1,44 @@
+{% extends "store/base.html" %}
+{% block title %}Мои заказы — Книжный магазин{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Мои заказы</h1>
+
+{% for order in page %}
+  <div class="card mb-3 shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+      <strong>Заказ №{{ order.pk }} от {{ order.created_at|date:"d.m.Y H:i" }}</strong>
+      <span class="badge text-bg-primary">{{ order.get_status_display }}</span>
+    </div>
+    <div class="card-body">
+      <p class="mb-2"><span class="text-muted">Адрес:</span> {{ order.address }}</p>
+      <div class="table-responsive">
+        <table class="table table-sm mb-2">
+          <thead><tr><th>Книга</th><th class="text-end">Кол-во</th><th class="text-end">Цена</th></tr></thead>
+          <tbody>
+            {% for item in order.items.all %}
+              <tr>
+                <td>{{ item.book }}</td>
+                <td class="text-end">{{ item.quantity }}</td>
+                <td class="text-end">{{ item.price }} ₽</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="fw-bold mb-2">Итого: {{ order.total_price }} ₽</p>
+      {% if order.status == "new" or order.status == "paid" %}
+        <form method="post" action="{% url 'cancel_order' order.pk %}"
+              onsubmit="return confirm('Отменить заказ?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger btn-sm">Отменить заказ</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% empty %}
+  <div class="alert alert-info">У вас пока нет заказов. <a href="{% url 'catalog' %}">Перейти в каталог</a></div>
+{% endfor %}
+
+{% include "store/_pagination.html" %}
+{% endblock %}

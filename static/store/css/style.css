@@ -1,0 +1,13 @@
+/* Обложки книг: одинаковые пропорции 2:3 на любых экранах */
+.book-cover {
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  width: 100%;
+  background: #e9ecef;
+}
+
+.card-title a { color: inherit; }
+.card-title a:hover { color: var(--bs-primary); }
+
+/* Чтобы подвал не «прилипал» к контенту на длинных страницах */
+main { min-height: 60vh; }

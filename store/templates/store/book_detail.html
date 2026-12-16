@@ -1,0 +1,53 @@
+{% extends "store/base.html" %}
+{% load static %}
+{% block title %}{{ book.title }} — Книжный магазин{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'catalog' %}">Каталог</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ book.title }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-12 col-md-4">
+    {% if book.cover %}
+      <img src="{{ book.cover.url }}" class="img-fluid rounded shadow-sm w-100" alt="Обложка: {{ book.title }}">
+    {% else %}
+      <img src="{% static 'store/img/no-cover.svg' %}" class="img-fluid rounded shadow-sm w-100" alt="Нет обложки">
+    {% endif %}
+  </div>
+
+  <div class="col-12 col-md-8">
+    <h1 class="h3">{{ book.title }}</h1>
+    <p class="text-muted">{{ book.author }}{% if book.published_year %}, {{ book.published_year }}{% endif %}</p>
+    <p>{% for genre in book.genres.all %}<span class="badge text-bg-secondary me-1">{{ genre.name }}</span>{% endfor %}</p>
+    {# linebreaks экранирует HTML, поэтому вставить скрипт через описание нельзя #}
+    {{ book.description|linebreaks }}
+    <p class="h4">{{ book.price }} ₽</p>
+    <p class="text-muted small mb-1">ISBN: {{ book.isbn }}</p>
+    <p class="text-muted small">В наличии: {{ book.stock }} шт. · Обновлено: {{ book.updated_at|date:"d.m.Y H:i" }}</p>
+
+    <hr>
+    {% if user.is_authenticated %}
+      <h2 class="h5">Оформить заказ</h2>
+      {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+      {% if book.stock > 0 %}
+        <form method="post">
+          {% csrf_token %}
+          {% include "store/_form.html" %}
+          <button type="submit" class="btn btn-success">Заказать</button>
+        </form>
+      {% else %}
+        <div class="alert alert-warning">Книги нет в наличии.</div>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-info">
+        Чтобы заказать книгу, <a href="{% url 'login' %}?next={{ request.path|urlencode }}">войдите</a>
+        или <a href="{% url 'web_register' %}">зарегистрируйтесь</a>.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
