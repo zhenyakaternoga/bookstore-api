@@ -12,8 +12,12 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
 )
+from store.reports import report_view
 
 urlpatterns = [
+    # XLSX-отчёт: стоит ДО admin/, иначе адрес перехватит сама админка.
+    # admin_view пускает только сотрудников и добавляет CSRF-защиту.
+    path("admin/report/", admin.site.admin_view(report_view), name="admin_report"),
     path("admin/", admin.site.urls),
     # JWT
     path("api/auth/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),

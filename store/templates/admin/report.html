@@ -1,0 +1,40 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<p>Отметьте таблицы и поля, которые нужно выгрузить. Каждая таблица попадёт на отдельный лист XLSX-файла.</p>
+
+<form method="post">
+  {% csrf_token %}
+  {% for key, entry in registry.items %}
+    <fieldset class="module aligned">
+      <h2>
+        <label>
+          <input type="checkbox" name="models" value="{{ key }}">
+          {{ entry.title }}
+        </label>
+      </h2>
+      <div class="form-row">
+        {% for attname, label in entry.fields %}
+          <label style="display:inline-block; margin: 0 16px 6px 0;">
+            <input type="checkbox" name="fields_{{ key }}" value="{{ attname }}"> {{ label }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% endfor %}
+  <div class="submit-row">
+    <input type="submit" class="default" value="Скачать XLSX">
+  </div>
+</form>
+
+<script>
+  // Отметка таблицы автоматически отмечает (или снимает) все её поля
+  document.querySelectorAll('input[name="models"]').forEach(function (model) {
+    model.addEventListener('change', function () {
+      document.querySelectorAll('input[name="fields_' + model.value + '"]').forEach(function (field) {
+        field.checked = model.checked;
+      });
+    });
+  });
+</script>
+{% endblock %}
