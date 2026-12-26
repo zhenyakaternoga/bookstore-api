@@ -175,7 +175,7 @@ class CatalogCrudTests(APITestCase):
 
     def book_payload(self, **override):
         author = make_author()
-        genre = make_genre("Роман")
+        genre, _ = Genre.objects.get_or_create(name="Роман")  # жанр уникален — создаём один раз
         payload = {
             "title": "Анна Каренина", "author_id": author.pk, "genre_ids": [genre.pk],
             "isbn": "9999999999999", "price": "700.00", "stock": 3, "published_year": 1878,
@@ -328,11 +328,10 @@ class OrderApiTests(APITestCase):
 class PaginationTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        for number in range(25):
-            make_book(f"Книга {number:02d}")
+        books = [make_book(f"Книга {number:02d}") for number in range(25)]
         admin = make_admin()
         for _ in range(12):
-            make_order(admin)
+            make_order(admin, books[0])  # заказы на уже созданную книгу, чтобы книг осталось 25
 
     def setUp(self):
         self.client = api_client(make_admin("viewer", "viewer12345"))
