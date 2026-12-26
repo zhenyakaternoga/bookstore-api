@@ -48,6 +48,8 @@ python manage.py test                               # тесты
 
 Если переменная `POSTGRES_DB` не задана, проект использует SQLite (удобно для тестов). Чтобы работать с локальным PostgreSQL, задайте `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`.
 
+> По умолчанию `DEBUG` выключен. Для разработки: `DJANGO_DEBUG=True python manage.py runserver`.
+
 > Если вы запускали прошлую версию проекта: удалите старый `db.sqlite3` — структура таблиц изменилась.
 
 ## Как выполнены требования
@@ -125,9 +127,25 @@ store/
   templates/           HTML-шаблоны сайта и админ-страниц
   management/commands/seed_data.py   демо-данные
 static/                CSS и картинки сайта
+tests/                 автотесты (python manage.py test)
 Dockerfile, docker-compose.yml, docker-entrypoint.sh
 ```
 
 ## Технологии
 
 Python 3.12, Django 5, DRF, SimpleJWT, drf-spectacular, django-filter, PostgreSQL 16, openpyxl, Pillow, Bootstrap 5, gunicorn, WhiteNoise, Docker.
+
+## Тестирование
+
+```bash
+pip install -r requirements.txt
+python manage.py test                                  # все автотесты (SQLite, без Docker)
+python manage.py test tests.test_security              # один модуль
+docker compose run --rm web python manage.py test      # то же в Docker
+
+pip install -r requirements-dev.txt                    # отчёт о покрытии
+coverage run manage.py test && coverage report
+```
+
+Подробности: [TESTING.md](TESTING.md) (запуск, соответствие заданию, чек-лист ручного
+тестирования) и [COVERAGE_REPORT.md](COVERAGE_REPORT.md) (что покрыто и что нет).

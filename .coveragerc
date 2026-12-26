@@ -1,0 +1,11 @@
+[run]
+source = store, config
+omit =
+    */migrations/*
+    tests/*
+    config/wsgi.py
+    config/asgi.py
+    manage.py
+
+[report]
+show_missing = True
