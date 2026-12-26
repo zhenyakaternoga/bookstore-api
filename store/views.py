@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import ProtectedError
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.decorators import action
@@ -19,6 +20,20 @@ from .serializers import (
 )
 
 User = get_user_model()
+
+
+class ProtectedDeleteMixin:
+    """Возвращает 409 вместо ошибки 500, если объект нельзя удалить:
+    на него ссылаются другие записи (например, у автора есть книги)."""
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": "Объект нельзя удалить: на него ссылаются другие записи."},
+                status=status.HTTP_409_CONFLICT,
+            )
 
 
 @extend_schema(tags=["Аутентификация"], summary="Регистрация нового пользователя")
@@ -47,7 +62,7 @@ class MeView(generics.RetrieveUpdateAPIView):
     destroy=extend_schema(summary="Удалить автора (admin)"),
 )
 @extend_schema(tags=["Авторы"])
-class AuthorViewSet(viewsets.ModelViewSet):
+class AuthorViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     queryset = Author.objects.prefetch_related("books")
     serializer_class = AuthorSerializer
     permission_classes = (IsAdminOrReadOnly,)
@@ -80,7 +95,7 @@ class GenreViewSet(viewsets.ModelViewSet):
     destroy=extend_schema(summary="Удалить книгу (admin)"),
 )
 @extend_schema(tags=["Книги"])
-class BookViewSet(viewsets.ModelViewSet):
+class BookViewSet(ProtectedDeleteMixin, viewsets.ModelViewSet):
     queryset = Book.objects.select_related("author").prefetch_related("genres", "author__books")
     serializer_class = BookSerializer
     permission_classes = (IsAdminOrReadOnly,)

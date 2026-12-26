@@ -36,7 +36,8 @@ def catalog(request):
     """Каталог книг с поиском, фильтром по жанру и пагинацией. Доступен гостям."""
     books = Book.objects.select_related("author").prefetch_related("genres")
 
-    q = request.GET.get("q", "").strip()
+    # Символ NUL (\x00) PostgreSQL не принимает — убираем его, чтобы поиск не падал с ошибкой 500
+    q = request.GET.get("q", "").replace("\x00", "").strip()
     genre_id = request.GET.get("genre", "")
 
     if q:

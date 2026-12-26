@@ -2,6 +2,11 @@
 # Скрипт запуска контейнера web
 set -e
 
+# Если передана команда (например, `python manage.py test`) — выполняем её вместо запуска сервера
+if [ "$#" -gt 0 ]; then
+    exec "$@"
+fi
+
 # 1. Создаём/обновляем таблицы в PostgreSQL
 python manage.py migrate --noinput
 

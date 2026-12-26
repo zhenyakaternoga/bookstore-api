@@ -24,6 +24,7 @@ class GenreAdmin(admin.ModelAdmin):
 @admin.register(Book)
 class BookAdmin(admin.ModelAdmin):
     list_display = ("title", "author", "price", "stock", "published_year", "updated_at")
+    list_select_related = ("author",)  # одним запросом с книгами — без проблемы N+1
     list_filter = ("genres", "published_year")
     search_fields = ("title", "isbn")
     filter_horizontal = ("genres",)
@@ -38,6 +39,7 @@ class OrderItemInline(admin.TabularInline):
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "status", "created_at", "updated_at")
+    list_select_related = ("user",)  # без проблемы N+1 в списке заказов
     list_filter = ("status",)
     inlines = [OrderItemInline]
     readonly_fields = ("created_at", "updated_at")
