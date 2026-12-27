@@ -104,11 +104,13 @@ class ReportTests(TestCase):
 
     def test_values_are_exported_correctly(self):
         workbook = self.load(self.export({"store.book": ["id", "title", "price", "author_id"]}))
-        by_title = {row[1]: row for row in self.rows(workbook["Книги"])[1:]}
+        rows = self.rows(workbook["Книги"])
+        columns = {name: index for index, name in enumerate(rows[0])}
+        by_title = {row[columns["Название"]]: row for row in rows[1:]}
         war = by_title["Война и мир"]
         self.assertEqual(war[0], self.war.pk)
-        self.assertEqual(float(war[2]), 1000.0)
-        self.assertEqual(war[3], self.war.author_id)  # внешний ключ выгружается как id
+        self.assertEqual(float(war[columns["Цена"]]), 1000.0)
+        self.assertEqual(war[columns["Автор"]], self.war.author_id)
 
     def test_dates_are_exported_as_dates(self):
         workbook = self.load(self.export({"store.book": ["id", "created_at", "updated_at"]}))

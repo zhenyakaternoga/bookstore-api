@@ -13,10 +13,10 @@ class SiteSearchTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.programming = make_genre("Programming")
-        cls.databases = make_genre("Databases")
+        cls.db_genre = make_genre("Databases")
         cls.python = make_book("Python Basics", make_author("Mark", "Lutz"), genres=[cls.programming])
         cls.django = make_book("Django Guide", make_author("Adrian", "Holovaty"), genres=[cls.programming])
-        cls.sql = make_book("Learning SQL", make_author("Alan", "Beaulieu"), genres=[cls.databases])
+        cls.sql = make_book("Learning SQL", make_author("Alan", "Beaulieu"), genres=[cls.db_genre])
 
     def titles(self, **params):
         response = self.client.get("/", params)
@@ -62,12 +62,12 @@ class SiteSearchTests(TestCase):
         self.assertContains(response, 'value="Python"')
 
     def test_filter_by_genre(self):
-        self.assertEqual(self.titles(genre=self.databases.pk), ["Learning SQL"])
+        self.assertEqual(self.titles(genre=self.db_genre.pk), ["Learning SQL"])
         self.assertEqual(self.titles(genre=self.programming.pk), ["Django Guide", "Python Basics"])
 
     def test_search_combined_with_genre(self):
         self.assertEqual(self.titles(q="Django", genre=self.programming.pk), ["Django Guide"])
-        self.assertEqual(self.titles(q="Django", genre=self.databases.pk), [])
+        self.assertEqual(self.titles(q="Django", genre=self.db_genre.pk), [])
 
     def test_unknown_genre_gives_empty_result(self):
         self.assertEqual(self.titles(genre=999999), [])
@@ -132,7 +132,7 @@ class ApiSearchTests(APITestCase):
     def setUp(self):
         self.client = api_client(make_user())
         self.programming = make_genre("Programming")
-        self.databases = make_genre("Databases")
+        self.db_genre = make_genre("Databases")
         self.python = make_book(
             "Python Basics", make_author("Mark", "Lutz"), price="30.00",
             genres=[self.programming], published_year=2013,
@@ -143,7 +143,7 @@ class ApiSearchTests(APITestCase):
         )
         self.sql = make_book(
             "Learning SQL", make_author("Alan", "Beaulieu"), price="20.00",
-            genres=[self.databases], published_year=2020, description="Relational databases for beginners",
+            genres=[self.db_genre], published_year=2020, description="Relational databases for beginners",
         )
 
     def titles(self, url, **params):
@@ -181,7 +181,7 @@ class ApiSearchTests(APITestCase):
 
     def test_filters_can_be_combined(self):
         self.assertEqual(
-            self.titles("/api/books/", published_year=2020, genres=self.databases.pk), ["Learning SQL"]
+            self.titles("/api/books/", published_year=2020, genres=self.db_genre.pk), ["Learning SQL"]
         )
         self.assertEqual(self.titles("/api/books/", published_year=2020, search="Python"), [])
 

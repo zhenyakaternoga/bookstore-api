@@ -227,8 +227,9 @@ class CsrfAndHeadersTests(TestCase):
         self.assertEqual(response["Referrer-Policy"], "same-origin")
 
     def test_session_cookie_is_http_only(self):
-        client = client_for(self.user, USER_PASSWORD)
-        self.assertTrue(client.cookies["sessionid"]["httponly"])
+        response = self.client.post("/login/", {"username": self.user.username, "password": USER_PASSWORD})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.cookies["sessionid"]["httponly"])
 
     def test_admin_login_form_is_protected_too(self):
         make_admin()
